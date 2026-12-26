@@ -4,9 +4,10 @@ import (
 	"errors"
 	"fmt"
 	"path"
-	"sort"
+	"slices"
 	"strings"
 
+	"github.com/jenkins-infra/docker-openvpn/utils/easyvpn/config"
 	"github.com/jenkins-infra/docker-openvpn/utils/easyvpn/easyrsa"
 	"github.com/jenkins-infra/docker-openvpn/utils/easyvpn/helpers"
 )
@@ -19,8 +20,8 @@ func IsAllCertsSigned(certDir string) (bool, []error) {
 	req := helpers.GetUsernameFile(path.Join(certDir, "pki/reqs"), ".req")
 	crt := helpers.GetUsernameFile(path.Join(certDir, "pki/issued"), ".crt")
 
-	sort.Slice(req, func(i, j int) bool { return req[i] < req[j] })
-	sort.Slice(crt, func(i, j int) bool { return crt[i] < crt[j] })
+	slices.Sort(req)
+	slices.Sort(crt)
 
 	if len(req) != len(crt) {
 		result = false
@@ -61,15 +62,14 @@ func IsAllCertsSigned(certDir string) (bool, []error) {
 }
 
 // IsAllClientConfigured validate that all signed certificate have client configuration
-func IsAllClientConfigured(certDir string, net string) (bool, []error) {
+func IsAllClientConfigured(certDir string, net string, globalConfig config.Config) (bool, []error) {
 
 	var errs []error
 	result := true
 	clientConfig := helpers.GetUsernameFile(path.Join(certDir, "ccd", net), "")
-	crt := helpers.GetUsernameFile(path.Join(certDir, "pki/issued"), ".crt")
+	crt := config.GetUsersWithCertificate(certDir, globalConfig)
 
-	sort.Slice(clientConfig, func(i, j int) bool { return clientConfig[i] < clientConfig[j] })
-	sort.Slice(crt, func(i, j int) bool { return crt[i] < crt[j] })
+	slices.Sort(clientConfig)
 
 	if len(clientConfig) != len(crt) {
 		result = false

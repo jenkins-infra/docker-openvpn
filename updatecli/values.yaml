@@ -1,7 +1,43 @@
+---
 github:
-  user: "Jenkins Infra Bot (updatecli)"
-  email: "60776566+jenkins-infra-bot@users.noreply.github.com"
-  token: "UPDATECLI_GITHUB_TOKEN"
-  branch: "main"
-  owner: "jenkins-infra"
-  repository: "openvpn"
+  user: jenkins-infra-updatecli
+  email: '178728+jenkins-infra-updatecli[bot]@users.noreply.github.com'
+  token: UPDATECLI_GITHUB_TOKEN
+  branch: main
+  owner: jenkins-infra
+  repository: openvpn
+
+networks:
+  private:
+    routes:
+      - private
+      - public
+      - public-sponsored
+      - public-db
+      - infra-ci-jenkins-io-sponsored
+      - cert-ci-jenkins-io-sponsored
+      - trusted-ci-jenkins-io-sponsored
+    servers:
+      archives.jenkins.io:
+        report_url: https://reports.jenkins.io/jenkins-infra-data-reports/digitalocean.json
+        # In dasel/v3, the 'get()' and '.' (dot) operator are equivalent but get allows special characters such as literal dots
+        report_query: get("archives.jenkins.io").service_ips.ipv4
+      aws.ci.jenkins.io:
+        report_url: https://reports.jenkins.io/jenkins-infra-data-reports/aws-sponsorship.json
+        # In dasel/v3, the 'get()' and '.' (dot) operator are equivalent but get allows special characters such as literal dots
+        report_query: get("aws.ci.jenkins.io").service_ips.ipv4
+      usage.jenkins.io:
+        report_url: https://reports.jenkins.io/jenkins-infra-data-reports/digitalocean.json
+        # In dasel/v3, the 'get()' and '.' (dot) operator are equivalent but get allows special characters such as literal dots
+        report_query: get("usage.jenkins.io").service_ips.ipv4
+      census.jenkins.io:
+        report_url: https://reports.jenkins.io/jenkins-infra-data-reports/digitalocean.json
+        # In dasel/v3, the 'get()' and '.' (dot) operator are equivalent but get allows special characters such as literal dots
+        report_query: get("census.jenkins.io").service_ips.ipv4
+      eks_cijenkinsioagents2:
+        report_url: https://reports.jenkins.io/jenkins-infra-data-reports/aws-sponsorship.json
+        # In dasel/v3, the 'get()' and '.' (dot) operator are equivalent but get allows special characters such as literal dots
+        report_query: get("aws.ci.jenkins.io").agents_kubernetes_clusters.get("cijenkinsio-agents-2").cluster_endpoint
+        resolve_dns: true
+
+certificates: abayer,apuig,danielbeck,dduportal,gbhat,hlemeur,jay_jenkins,kevingrdj,kohsuke,krisstern,markewaite,notmyfault,smerle,timja,wfollonier

@@ -62,14 +62,14 @@ Feel free to follow the next action points:
   cp ./cert/pki/ca.crt ~/.cert/jenkins-infra/ca.crt
   ```
 
-* Then, create the following configuration file (wether your are on Linux, macOS or Windows) `private-jenkins-infra.ovpn` on your Desktop:
+* Then, create the following configuration file (whether your are on Linux, macOS or Windows) `private-jenkins-infra.ovpn` on your Desktop:
 
   ```text
   client
   remote private.vpn.jenkins.io 443
-  ca "/absolute/path/to/.cert/ca.crt"
-  cert "/absolute/path/to/.cert/<your-jenkins-username>.crt"
-  key "/absolute/path/to/.cert/<your-jenkins-username>.key"
+  ca "/absolute/path/to/.cert/jenkins-infra/ca.crt"
+  cert "/absolute/path/to/.cert/jenkins-infra/<your-jenkins-username>.crt"
+  key "/absolute/path/to/.cert/jenkins-infra/<your-jenkins-username>.key"
   auth-user-pass
   dev tun
   proto tcp
@@ -92,6 +92,8 @@ Feel free to follow the next action points:
     * on Windows, we recommend using [OpenVPN Connect](https://openvpn.net/client-connect-vpn-for-windows/) client.
 
 * ⚠️ When connecting, your VPN client requires a username and password. Use your Jenkins project account (same username + password as accounts.jenkins.io, issues.jenkins.io, ci.jenkins.io).
+
+[NetworkManager screenshots](docs-client-access/NetworkManager.md) are available in case they help with configuration.
 
 #### Windows only
 
@@ -186,8 +188,10 @@ To validate and sign a client certificate, you are going to execute the followin
 gh pr checkout <Pull Request ID>
 ```
 
+* You have to specify the user and its allowed routes in the file `./config.yaml`. The command `./easyvpn config --help` generates configuration snippet to help you:
+  * If the user is an admin, you can specify all routes with `easyvpn config <CN_to_sign> --all-routes`
+  * Alternatively you can provide custom routes with the flag `--routes`: `./easyvpn config <CN_to_sign> --routes=private,public --routes=trusted-ci-jenkins-io`
 * Sign the certificate request: `./easyvpn sign <CN_to_sign>`
-  * by default this will create a Client Configuration file for the "private" VPN (private.vpn.jenkins.io), and store this file in  `./cert/ccd/private/`
 * A git commit is automatically created on the local branch
 * Push the approval commit on the current pull request with `git push` (the remote and local branch name are configured by the `gh` command line)
 * Approve and merge the Pull Request to the `main` branch with the signed CRL
@@ -195,6 +199,10 @@ gh pr checkout <Pull Request ID>
 * The Docker image tag should be automatically updated in the next 24h in the [puppet](https://github.com/jenkins-infra/jenkins-infra/blob/production/dist/profile/manifests/openvpn.pp) configuration.
 
 ### HowTo revoke client access?
+
+> [!IMPORTANT]
+> Revoking a client access also renews the [CRL](https://github.com/jenkins-infra/docker-openvpn/tree/main?tab=readme-ov-file#howto-renew-certificate-revocation-list) and its expiration date.
+> Don't forget to update the team calendar event about the CRL expiration date when revoking a client
 
 * Build EASYVPN binary by running one of the following commands depending on your
   * `make init_osx`
@@ -220,26 +228,20 @@ To generate a new CRL:
 
 ### HowTo Renew Server-side Certificate?
 
-* Build EASYVPN binary by running one of the following commands depending on your operating system:
-  * `make init_osx`
-  * `make init_linux`
-  * `make init_windows` and copy `./utils/easyvpn/easyvpn.exe` at the root of this repository
+* Revoke actual certificate (even if it is already expired): `./easyvpn revoke --commit=false --push=false vpn.jenkins.io`
 * Decrypt the required files as described in [HowTo Decrypt the Certificate Authority Key](#howto-decrypt-the-certificate-authority-key)
-* Revoke actual certificate (even if it is already expired): `./easyvpn revoke private.vpn.jenkins.io`
-* Generate a new certificate + key, with the server DNS as argument: `./easyvpn request private.vpn.jenkins.io`
+* Generate a new certificate + key with `cert/easyrsa` (to avoid generating unused CCD):
+  * Browse to the subdirectory `./certs/`
+  * Request the certificate: `./easyrsa --batch --req-cn=vpn.jenkins.io gen-req vpn.jenkins.io nopass`
+  * Sign the certificate with the CA authority, as "server" request: `./easyrsa --batch sign-req server vpn.jenkins.io`
 
-  > The generated key is in `./cert/pki/private/private.vpn.jenkins.io.key` **must** remain **secret**!
+  > The generated key is in `./cert/pki/private/vpn.jenkins.io.key` **must** remain **secret**!
 
-* Sign the request as a "server" request:
-
-  ```shell
-  cd ./certs # Running the signing command from this folder is mandatory.
-  ./easyrsa --batch sign-req server private.vpn.jenkins.io
-  ```
+  * (Optional) export the Diffie-Hellman keys: `./easyrsa gen-dh`
 
 * Ensure that you git-added, git-commited and pushed the changes, without ANY secrets (which should be git-ignored)
 
-* Update the secrets in the encrypted hieradata for OpenVPN in <https://github.com/jenkins-infra/jenkins-infra>
+* Update the secrets (CA certificate, server certificate, server key and eventually DH.pem keys) in the encrypted hieradata for OpenVPN in <https://github.com/jenkins-infra/jenkins-infra>
 
 ## Docker
 

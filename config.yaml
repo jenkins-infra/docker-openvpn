@@ -1,22 +1,87 @@
-# Follow network settings are used to assign ip to vpn client
-# and accesses are limited by
-# https://github.com/jenkins-infra/jenkins-infra/blob/production/dist/profile/manifests/openvpn.pp
-#
+# VPN networks and their configurations (CIDR/additional routes to peered networks, etc.)
 networks:
-  - name: private
-    # Abstract local network for the VPN
+  private:
     iprange: 10.9.0.0/24
-    netmask: 255.255.255.0
     routes:
-      # private-vnet, defined in jenkins-infra/azure-net
-      - 10.248.0.0/14
-      # public vnet, defined in jenkins-infra/azure-net
-      - 10.244.0.0/14
-      # public-db vnet, defined in jenkins-infra/azure-net
-      - 10.252.0.0/21
-      # cert-ci-jenkins-io vnet, defined in jenkins-infra/azure-net
-      # TODO: add manually to users whom require access to this instance (JenSec, Infra)
-      # - 10.252.8.0/21
-      # trusted-ci-jenkins-io vnet, defined in jenkins-infra/azure-net
-      # TODO: add manually to users whom require access to this instance (JenSec, Infra)
-      # - 10.252.0.0/21
+      private: 10.248.0.0/14
+      privatek8s-sponsored: 10.6.0.0/21
+      public: 10.244.0.0/14
+      public-sponsored: 10.7.0.0/21
+      public-db: 10.253.0.0/21
+      infra-ci-jenkins-io: 10.5.0.0/22
+      infra-ci-jenkins-io-sponsored: 10.5.4.0/22
+      cert-ci-jenkins-io-sponsored: 10.205.0.0/22
+      trusted-ci-jenkins-io: 10.252.0.0/21
+      trusted-ci-jenkins-io-sponsored: 10.252.16.0/22
+      archives.jenkins.io: 46.101.121.132/32
+      usage.jenkins.io: 64.227.123.95/32
+      census.jenkins.io: 64.226.127.59/32
+      aws.ci.jenkins.io: 18.217.202.59/32
+      eks_cijenkinsioagents2: 3.149.48.23/32 3.149.71.89/32
+users:
+  abayer:
+    id: 16
+    routes:
+      private:
+        - private
+        - public
+        - usage.jenkins.io
+        - census.jenkins.io
+  danielbeck:
+    id: 5
+    all_routes: true
+  dduportal:
+    id: 3
+    all_routes: true
+  kevingrdj:
+    id: 11
+    all_routes: true
+  kohsuke:
+    id: 6
+    routes:
+      private:
+        - private
+        - public
+        - trusted-ci-jenkins-io
+        - archives.jenkins.io
+        - usage.jenkins.io
+        - census.jenkins.io
+  krisstern:
+    id: 15
+    routes:
+      private:
+        - public
+        - private
+        - public-db
+        - privatek8s-sponsored
+  markewaite:
+    id: 7
+    all_routes: true
+  notmyfault:
+    id: 8
+    all_routes: true
+  smerle:
+    id: 4
+    all_routes: true
+  timja:
+    id: 9
+    all_routes: true
+  wfollonier:
+    id: 10
+    all_routes: true
+  hlemeur:
+    id: 13
+    all_routes: true
+  jay_jenkins:
+    id: 14
+    all_routes: true
+  gbhat:
+    id: 2
+    routes:
+      private:
+      - cert-ci-jenkins-io-sponsored
+  apuig:
+    id: 12
+    routes:
+      private:
+      - cert-ci-jenkins-io-sponsored

@@ -2,9 +2,10 @@ package helpers
 
 import (
 	"fmt"
-	"go.mozilla.org/sops/v3/decrypt"
 	"log"
 	"os"
+
+	"go.mozilla.org/sops/v3/decrypt"
 )
 
 // DecryptPrivateDir decrypt ca private key and ca private key password
@@ -20,13 +21,19 @@ func DecryptPrivateDir() {
 
 		file, err := os.Create(dirname + file)
 		if err != nil {
-			log.Fatal(err)
+			panic(err)
 		}
 
-		defer file.Close()
-		fmt.Fprintf(file, string(out))
+		defer func() {
+			if err := file.Close(); err != nil {
+				panic(err)
+			}
+		}()
+		_, err = fmt.Fprintf(file, "%s", string(out))
+		if err != nil {
+			panic(err)
+		}
 	}
-
 }
 
 // CleanPrivateDir delete decrypte ca private key and the file containing his password
